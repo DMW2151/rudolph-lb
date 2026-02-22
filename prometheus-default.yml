@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+
+scrape_configs:
+  - job_name: 'backends'
+    static_configs:
+      - targets:
+        - 'backend-1:8080'
+        - 'backend-2:8080'
+        - 'backend-3:8080'
+        - 'backend-4:8080'
+    metrics_path: '/metrics'
+
+  - job_name: 'autoshard'
+    static_configs:
+      - targets:
+        - 'proxy:80'
+    metrics_path: '/__autoshard/metrics'

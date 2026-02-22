@@ -1,0 +1,79 @@
+services:
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    ports:
+      - "8080:80"
+    environment:
+      - PROXY_BACKENDS=http://backend-1:8080,http://backend-2:8080,http://backend-3:8080,http://backend-4:8080
+      - PROXY_STRATEGY=${PROXY_STRATEGY:-rr}
+      - PROXY_C=${PROXY_C:-}
+      - PROXY_PORT=80
+    depends_on:
+      - backend-1
+      - backend-2
+      - backend-3
+      - backend-4
+    networks:
+      - app-net
+
+  # All backends are identical and pinned to 1.0 CPU cores each so backends can
+  # get sufficiently overloaded w.o. an isolated environment for wrk.
+  backend-1: &backend
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    environment:
+      - SRV_PORT=8080
+      - SRV_CACHE_CAPACITY=1024
+      - GOMAXPROCS=1
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+    networks:
+      - app-net
+
+  backend-2:
+    <<: *backend
+  backend-3:
+    <<: *backend
+  backend-4:
+    <<: *backend
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus-default.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - app-net
+
+  wrk:
+    build:
+      context: .
+      dockerfile: Dockerfile.wrk
+    volumes:
+      - ./client/benchmark.lua:/benchmark.lua:ro
+    environment:
+      - WRK_KEY_SPACE_SIZE=${WRK_KEY_SPACE_SIZE:-65536}
+      - WRK_DURATION=${WRK_DURATION:-120}
+      - WRK_ZIPF_S=${WRK_ZIPF_S:-1.0}
+      - WRK_ZIPF_MODE=${WRK_ZIPF_MODE:-fixed}
+    command: ["-t4", "-c16", "-d${WRK_DURATION:-120}s", "--script=/benchmark.lua", "http://proxy/work", "--latency"]
+    depends_on:
+      - proxy
+    networks:
+      - app-net
+
+volumes:
+  prom-data:
+
+networks:
+  app-net:
