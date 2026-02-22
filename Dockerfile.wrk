@@ -1,4 +1,13 @@
+FROM alpine:latest AS builder
+RUN apk add --no-cache build-base linux-headers openssl-dev git
+WORKDIR /src
+COPY wrk/ .
+RUN make clean && make WITH_OPENSSL=/usr
+
 FROM alpine:latest
-RUN apk add --no-cache wrk
+RUN apk add --no-cache libssl3 libcrypto3 libgcc
+COPY --from=builder /src/wrk /usr/local/bin/wrk
+COPY client/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 WORKDIR /wrk
-ENTRYPOINT ["wrk"]
+ENTRYPOINT ["/entrypoint.sh"]

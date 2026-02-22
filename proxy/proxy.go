@@ -214,7 +214,7 @@ func (r *rudolphHash) recalculate() {
 	atomic.StoreInt32(&r.rt, int32(bRot))
 	if totalCts > 0 {
 		skew := float64(r.n) * (float64(maxCt) / float64(totalCts))
-		slog.Debug(fmt.Sprintf("rot %2d→%2d total=%d max=%d skew=%.2f", curRot, bRot, totalCts, maxCt, skew))
+		slog.Info(fmt.Sprintf("rot %2d→%2d total=%d max=%d skew=%.2f", curRot, bRot, totalCts, maxCt, skew))
 		r.m.rotation.Set(float64(bRot))
 		r.m.skew.Set(skew)
 	}

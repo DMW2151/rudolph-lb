@@ -9,6 +9,7 @@ services:
       - PROXY_BACKENDS=http://backend-1:8080,http://backend-2:8080,http://backend-3:8080,http://backend-4:8080
       - PROXY_STRATEGY=${PROXY_STRATEGY:-rr}
       - PROXY_C=${PROXY_C:-}
+      - PROXY_SHIFT_PENALTY=${PROXY_SHIFT_PENALTY:-}
       - PROXY_PORT=80
     depends_on:
       - backend-1
@@ -66,6 +67,7 @@ services:
       - WRK_DURATION=${WRK_DURATION:-120}
       - WRK_ZIPF_S=${WRK_ZIPF_S:-1.0}
       - WRK_ZIPF_MODE=${WRK_ZIPF_MODE:-fixed}
+      - WRK_RATE=${WRK_RATE:-}
     command: ["-t4", "-c16", "-d${WRK_DURATION:-120}s", "--script=/benchmark.lua", "http://proxy/work", "--latency"]
     depends_on:
       - proxy
